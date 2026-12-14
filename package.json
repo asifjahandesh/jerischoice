@@ -1,17 +1,18 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "jerischoice",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "pages:dev": "wrangler pages dev dist",
+    "db:migrate:local": "wrangler d1 migrations apply jerischoice-db --local",
+    "db:migrate:remote": "wrangler d1 migrations apply jerischoice-db --remote"
   },
   "dependencies": {
     "clsx": "2.1.1",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.7",
     "lucide-react": "^1.7.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -26,6 +27,6 @@
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3",
     "vite": "7.2.4",
-    "vite-plugin-singlefile": "2.3.0"
+    "wrangler": "^4.173.1"
   }
 }

@@ -1,0 +1,13 @@
+# Jeri's Choice - Cloudflare Pages + D1
+# After creating the D1 database, replace the placeholder database_id below
+# with the real ID from the Cloudflare dashboard (or bind DB in the dashboard).
+# Never put secret values in this file.
+name = "jerischoice"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-14"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "jerischoice-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"

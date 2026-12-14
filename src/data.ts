@@ -11,19 +11,6 @@ export interface Product {
   colors: string[];
 }
 
-export interface Order {
-  id: string;
-  customerName: string;
-  phoneNumber: string;
-  address: string;
-  products: { product: Product; quantity: number; selectedSize?: string; selectedColor?: string }[];
-  totalPrice: number;
-  paymentMethod: string;
-  paymentDetails: string; // e.g., txn id or bKash number
-  status: 'Pending' | 'Confirmed' | 'Delivered';
-  date: string;
-}
-
 export const initialProducts: Product[] = [
   {
     id: 'p1',
@@ -101,45 +88,45 @@ export const initialProducts: Product[] = [
 
 export const paymentGateways = [
   {
-    id: 'bkash',
-    name: 'bKash',
-    color: 'bg-pink-600',
-    logo: '৳ bKash',
-    instructions: 'Send money/payment to bKash Merchant Number: 01748460707. Then enter your Transaction ID and Sender Number below.',
-  },
-  {
-    id: 'nagad',
-    name: 'Nagad',
-    color: 'bg-orange-600',
-    logo: '৳ Nagad',
-    instructions: 'Send money to Nagad Merchant: 016XXXXXXXX. Provide the Sender Number & TXN ID.',
-  },
-  {
-    id: 'upay',
-    name: 'Upay',
-    color: 'bg-blue-600',
-    logo: '৳ Upay',
-    instructions: 'Make payment via Upay to 018XXXXXXXX. Enter your transaction details for verification.',
-  },
-  {
-    id: 'rocket',
-    name: 'Rocket',
-    color: 'bg-purple-600',
-    logo: '৳ Rocket',
-    instructions: 'Make DBBL Rocket payment to 019XXXXXXXX. Input the exact 12-digit mobile number and TXN ID.',
-  },
-  {
-    id: 'dbbl',
-    name: 'DBBL Nexus / Visa',
-    color: 'bg-indigo-600',
-    logo: '💳 DBBL Card/Net Banking',
-    instructions: 'Select DBBL for direct bank transfer/gateway simulation. Enter card details or transaction reference.',
-  },
-  {
     id: 'cod',
     name: 'Cash On Delivery',
     color: 'bg-emerald-600',
-    logo: '📦 COD',
-    instructions: 'Pay directly via Cash when the delivery man arrives at your doorstep.',
+    logo: 'COD',
+    instructions: 'Pay in cash when your order is delivered. We will confirm stock and delivery charge on WhatsApp first.',
+  },
+  {
+    id: 'bkash_gateway',
+    name: 'bKash (Gateway)',
+    color: 'bg-pink-600',
+    logo: 'bKash',
+    instructions: 'Pay securely with bKash through the SSLCommerz hosted gateway. You will be redirected to complete payment.',
+  },
+  {
+    id: 'nagad_gateway',
+    name: 'Nagad (Gateway)',
+    color: 'bg-orange-600',
+    logo: 'Nagad',
+    instructions: 'Pay securely with Nagad through the SSLCommerz hosted gateway. You will be redirected to complete payment.',
+  },
+  {
+    id: 'card_gateway',
+    name: 'Card / Online Banking',
+    color: 'bg-indigo-600',
+    logo: 'Card',
+    instructions: 'Pay by card or internet banking through the SSLCommerz hosted gateway. Card details never touch this site.',
+  },
+  {
+    id: 'bkash_manual',
+    name: 'Manual bKash (Send Money)',
+    color: 'bg-pink-500',
+    logo: 'bKash Manual',
+    instructions: 'Send Money to bKash 01748460707, then confirm on WhatsApp with your transaction ID. Admin verifies and marks the order Paid.',
+  },
+  {
+    id: 'nagad_manual',
+    name: 'Manual Nagad (Send Money)',
+    color: 'bg-orange-500',
+    logo: 'Nagad Manual',
+    instructions: 'Send Money to Nagad 01748460707, then confirm on WhatsApp with your transaction ID. Admin verifies and marks the order Paid.',
   }
 ];
