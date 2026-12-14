@@ -649,9 +649,7 @@ export default function App() {
           <div className="flex justify-between items-center h-20">
             {/* Left side: Logo & Brands */}
             <div className="flex items-center gap-2 cursor-pointer" onClick={() => setCurrentTab('home')}>
-              <div className="bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 p-2 font-serif font-bold text-2xl tracking-tighter">
-                JC
-              </div>
+              <img src="/logo.svg" alt="Jeri's Choice logo" className="h-12 w-12 shrink-0" width="48" height="48" />
               <div className="flex flex-col">
                 <span className="font-serif font-extrabold text-xl tracking-wide leading-none">JERI'S CHOICE</span>
                 <span className="text-[10px] tracking-widest text-zinc-400 font-sans uppercase">Premium Fashion Bangladesh</span>
@@ -1827,7 +1825,10 @@ export default function App() {
         <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row justify-between items-center gap-6">
           {/* Business Name */}
           <div className="text-center md:text-left">
-            <h3 className="font-serif font-extrabold text-2xl tracking-wide">JERI'S CHOICE</h3>
+            <div className="flex items-center justify-center md:justify-start gap-3">
+              <img src="/logo.svg" alt="Jeri's Choice logo" className="h-11 w-11 shrink-0" width="44" height="44" />
+              <h3 className="font-serif font-extrabold text-2xl tracking-wide">JERI'S CHOICE</h3>
+            </div>
             <p className="text-zinc-400 text-xs mt-1">Authentic Garments Manufacturer & Retailer in Bangladesh.</p>
             <p className="text-amber-500 text-xs mt-2 font-medium">📞 +8801748-460707</p>
           </div>
