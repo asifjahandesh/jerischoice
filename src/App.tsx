@@ -21,7 +21,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { initialProducts, paymentGateways, Product } from './data';
-import { DashboardData, ImageUploadField, VisualDashboard } from './AdminVisual';
+import { DangerZone, DashboardData, ImageUploadField, ResetResult, VisualDashboard } from './AdminVisual';
 
 type CartItem = { product: Product; quantity: number; selectedSize: string; selectedColor: string };
 type LastOrder = { id: string; totalPrice: number; paymentMethod: string; whatsappUrl: string; savedOnline: boolean };
@@ -484,6 +484,14 @@ export default function App() {
   };
 
   const refreshAdmin = async () => { await loadAdminOrders(); };
+
+  const handleResetDone = async (result: ResetResult) => {
+    setSelectedOrderId('');
+    setProductForm(emptyProductForm);
+    if (result.scope === 'all') setProducts([]);
+    setAdminMessage(result.scope === 'all' ? 'All data reset. The shop is empty.' : 'Orders and sales reset.');
+    await refreshAdmin();
+  };
 
   const selectOrder = (order: AdminOrder) => {
     setSelectedOrderId(order.id);
@@ -1753,6 +1761,7 @@ export default function App() {
                     Gateway bKash/Nagad/Card payment runs through SSLCommerz and is activated with merchant
                     credentials in Cloudflare secrets. Manual bKash/Nagad numbers above are for Send Money only.
                   </p>
+                  <DangerZone darkMode={darkMode} onResetDone={handleResetDone} />
                 </div>
               )}
             </div>

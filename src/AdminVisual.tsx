@@ -593,3 +593,201 @@ export function ImageUploadField({ value, darkMode, onChange, onBusyChange }: {
     </div>
   );
 }
+
+// --- Danger Zone: reset orders/sales or all shop data ---
+export type ResetScope = 'orders' | 'all';
+export type ResetResult = {
+  scope: ResetScope;
+  deleted: { orders: number; orderItems: number; products: number; productImages: number };
+  settingsReset: boolean;
+};
+
+const RESET_OPTIONS: Array<{
+  scope: ResetScope; title: string; summary: string; deletes: string[]; keeps: string;
+}> = [
+  {
+    scope: 'orders',
+    title: 'Reset Orders & Sales',
+    summary: 'Clears sales history so the dashboard starts from zero.',
+    deletes: ['All orders', 'All order items', 'Sales, collected and pending figures'],
+    keeps: 'Products, product photos and shop settings stay as they are.',
+  },
+  {
+    scope: 'all',
+    title: 'Reset All Data',
+    summary: 'Empties the whole shop, ready for your real products.',
+    deletes: [
+      'All orders and order items',
+      'All products',
+      'All uploaded product photos',
+      'Shop settings go back to defaults (WhatsApp/bKash/Nagad 01748460707, delivery charge 0, Savar address)',
+    ],
+    keeps: 'Your admin password does not change. You will stay logged in with the same password.',
+  },
+];
+
+export function DangerZone({ darkMode, onResetDone }: {
+  darkMode: boolean;
+  onResetDone: (result: ResetResult) => void;
+}) {
+  const [scope, setScope] = useState<ResetScope | null>(null);
+  const [confirmText, setConfirmText] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const option = RESET_OPTIONS.find(o => o.scope === scope) || null;
+  const canConfirm = !!option && confirmText === 'RESET' && password.length > 0 && !busy;
+
+  const choose = (next: ResetScope) => {
+    setScope(next);
+    setConfirmText('');
+    setPassword('');
+    setError('');
+    setSuccess('');
+  };
+  const cancel = () => {
+    setScope(null);
+    setConfirmText('');
+    setPassword('');
+    setError('');
+  };
+
+  const runReset = async () => {
+    if (!option || !canConfirm) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/admin/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scope: option.scope, confirm: confirmText, password }),
+      });
+      const data = await res.json().catch(() => null);
+      setPassword('');
+      if (!res.ok || !data || !data.ok) {
+        setError(
+          res.status === 401 ? 'Wrong admin password. Nothing was deleted.'
+            : res.status === 429 ? 'Too many attempts. Please try again later.'
+              : 'Reset failed. Nothing was deleted. Please try again.',
+        );
+        return;
+      }
+      const d = data.deleted || { orders: 0, orderItems: 0, products: 0, productImages: 0 };
+      setSuccess(
+        option.scope === 'all'
+          ? `All data reset. Deleted ${num(d.orders)} orders, ${num(d.products)} products and ${num(d.productImages)} uploaded photos. Settings are back to defaults. The shop is empty and ready for your real products.`
+          : `Orders and sales reset. Deleted ${num(d.orders)} orders. Products, photos and settings were kept.`,
+      );
+      setScope(null);
+      setConfirmText('');
+      onResetDone({ scope: option.scope, deleted: d, settingsReset: !!data.settingsReset });
+    } catch {
+      setPassword('');
+      setError('Reset failed. Nothing was deleted. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const inputCls = `mt-1 w-full px-3 py-2.5 border rounded-lg font-normal ${darkMode ? 'border-red-900 bg-zinc-900' : 'border-red-300 bg-white'}`;
+
+  return (
+    <section className={`mt-10 max-w-3xl rounded-2xl border-2 shadow-sm p-5 ${darkMode ? 'border-red-900 bg-red-950/30' : 'border-red-300 bg-red-50'}`}>
+      <h3 className="flex items-center gap-2.5 font-serif font-bold text-lg text-red-700 dark:text-red-400">
+        <span className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-white shadow-sm bg-gradient-to-br from-red-500 to-rose-700">
+          <AlertTriangle size={18} />
+        </span>
+        Danger Zone - Reset Data
+      </h3>
+      <p className={`text-sm mt-2 ${darkMode ? 'text-zinc-300' : 'text-zinc-600'}`}>
+        Use this to clear test orders or start the shop fresh. Deleted data cannot be recovered.
+        Your admin password is never changed by a reset.
+      </p>
+
+      {success && (
+        <p className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-sm font-semibold px-4 py-3">
+          <CheckCircle2 size={18} className="shrink-0 mt-0.5" /> {success}
+        </p>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-5">
+        {RESET_OPTIONS.map(o => (
+          <div
+            key={o.scope}
+            className={`rounded-xl border p-4 ${darkMode ? 'border-red-900 bg-zinc-900' : 'border-red-200 bg-white'} ${scope === o.scope ? 'ring-2 ring-red-500' : ''}`}
+          >
+            <h4 className="font-bold">{o.title}</h4>
+            <p className={`text-sm mt-1 ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>{o.summary}</p>
+            <button
+              type="button"
+              onClick={() => choose(o.scope)}
+              className="mt-3 inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2.5 rounded-lg text-sm uppercase tracking-wider"
+            >
+              <Trash2 size={16} /> {o.title}
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {option && (
+        <div className={`mt-5 rounded-xl border-2 border-red-500 p-4 ${darkMode ? 'bg-zinc-900' : 'bg-white'}`}>
+          <h4 className="font-bold text-red-700 dark:text-red-400">Confirm: {option.title}</h4>
+          <p className="text-sm mt-2 font-semibold">This will permanently delete:</p>
+          <ul className="text-sm mt-1 space-y-1 list-disc pl-5">
+            {option.deletes.map(item => <li key={item}>{item}</li>)}
+          </ul>
+          <p className={`text-sm mt-2 ${darkMode ? 'text-zinc-400' : 'text-zinc-500'}`}>{option.keeps}</p>
+          <p className="text-sm mt-2 font-bold text-red-700 dark:text-red-400">This cannot be undone.</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <label className="text-sm font-semibold">
+              Type RESET to confirm
+              <input
+                value={confirmText}
+                onChange={e => setConfirmText(e.target.value)}
+                placeholder="RESET"
+                autoComplete="off"
+                className={inputCls}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Enter your admin password
+              <input
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Admin password"
+                autoComplete="current-password"
+                className={inputCls}
+              />
+            </label>
+          </div>
+
+          {error && <p className="text-sm font-bold text-red-600 mt-3">{error}</p>}
+
+          <div className="flex flex-wrap gap-3 mt-5">
+            <button
+              type="button"
+              disabled={!canConfirm}
+              onClick={runReset}
+              className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold px-5 py-3 rounded-lg text-sm uppercase tracking-wider"
+            >
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+              {busy ? 'Resetting...' : `Yes, ${option.title}`}
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={cancel}
+              className={`font-bold px-5 py-3 rounded-lg text-sm uppercase tracking-wider border ${darkMode ? 'border-zinc-700' : 'border-zinc-300'}`}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
