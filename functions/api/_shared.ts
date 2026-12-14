@@ -224,7 +224,9 @@ export function validateProductInput(body: Record<string, unknown>) {
   if (!Number.isFinite(price) || price < 0 || price > 10000000) return null;
   if (!Number.isFinite(discount) || discount < 0 || discount > 90) return null;
   if (!Number.isFinite(stock) || stock < 0 || stock > 1000000) return null;
-  if (image && !image.startsWith('/images/') && !image.startsWith('https://images.unsplash.com/')) return null;
+  if (image && !image.startsWith('/images/')
+    && !/^\/api\/images\/[A-Za-z0-9-]{8,64}$/.test(image)
+    && !image.startsWith('https://images.unsplash.com/')) return null;
   if (sizes.length === 0 || colors.length === 0) return null;
   return { name, category, description, image, price, discount, stock, sizes, colors, active };
 }

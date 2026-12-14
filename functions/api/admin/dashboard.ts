@@ -36,8 +36,24 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
     `).first<Record<string, number>>();
 
     const { results: lowStock } = await db.prepare(
-      'SELECT id, name, stock FROM products WHERE active = 1 AND stock <= 5 ORDER BY stock ASC, name ASC LIMIT 20',
+      'SELECT id, name, stock, image FROM products WHERE active = 1 AND stock <= 5 ORDER BY stock ASC, name ASC LIMIT 20',
     ).all<Record<string, unknown>>();
+
+    const { results: dailyRows } = await db.prepare(`
+      SELECT date(created_at) AS day,
+        COALESCE(SUM(total), 0) AS sales,
+        COUNT(*) AS orders
+      FROM orders
+      WHERE status != 'Cancelled' AND date(created_at) >= date('now', '-13 days')
+      GROUP BY date(created_at)
+    `).all<{ day: string; sales: number; orders: number }>();
+    const byDay = new Map(dailyRows.map(row => [row.day, row]));
+    const dailySales: Array<{ date: string; sales: number; orders: number }> = [];
+    for (let offset = 13; offset >= 0; offset--) {
+      const date = new Date(Date.now() - offset * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const row = byDay.get(date);
+      dailySales.push({ date, sales: row?.sales ?? 0, orders: row?.orders ?? 0 });
+    }
 
     const { results: recentOrders } = await db.prepare(
       'SELECT id, customer_name, phone, payment_method, payment_status, total, paid_amount, status, created_at FROM orders ORDER BY created_at DESC LIMIT 10',
@@ -58,6 +74,7 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
       lowStock,
       recentOrders,
       topProducts,
+      dailySales,
     });
   } catch {
     return fail('Service unavailable.', 503);

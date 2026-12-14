@@ -21,6 +21,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import { initialProducts, paymentGateways, Product } from './data';
+import { DashboardData, ImageUploadField, VisualDashboard } from './AdminVisual';
 
 type CartItem = { product: Product; quantity: number; selectedSize: string; selectedColor: string };
 type LastOrder = { id: string; totalPrice: number; paymentMethod: string; whatsappUrl: string; savedOnline: boolean };
@@ -36,14 +37,6 @@ type AdminOrder = {
 type ShopSettings = {
   whatsapp_number: string; bkash_number: string; nagad_number: string;
   delivery_charge_inside_dhaka: string; delivery_charge_outside_dhaka: string; shop_address: string;
-};
-type DashboardData = {
-  totals: Record<string, number>;
-  byPaymentMethod: Array<{ payment_method: string; orders: number; collected: number; pending_amount: number; total: number }>;
-  productStats: Record<string, number>;
-  lowStock: Array<{ id: string; name: string; stock: number }>;
-  recentOrders: Array<{ id: string; customer_name: string; phone: string; payment_method: string; payment_status: string; total: number; paid_amount: number; status: string; created_at: string }>;
-  topProducts: Array<{ name: string; quantity: number; revenue: number }>;
 };
 const PAYMENT_LABELS: Record<string, string> = {
   cod: 'Cash on Delivery',
@@ -157,6 +150,7 @@ export default function App() {
   const [orderEdit, setOrderEdit] = useState({ status: 'Pending', payment_status: 'Unpaid', paid_amount: '0', txn_reference: '', delivery_charge: '0', admin_notes: '' });
   const [adminProductSearch, setAdminProductSearch] = useState('');
   const [settingsForm, setSettingsForm] = useState<ShopSettings | null>(null);
+  const [uploadBusy, setUploadBusy] = useState(false);
 
   useEffect(() => {
     const onHash = () => { if (window.location.hash === '#admin') setCurrentTab('admin'); };
@@ -447,6 +441,7 @@ export default function App() {
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploadBusy) { setAdminMessage('Photo is still uploading. Please wait a moment.'); return; }
     const payload = {
       name: productForm.name.trim(),
       category: productForm.category.trim(),
@@ -468,6 +463,7 @@ export default function App() {
     if (res && res.ok) {
       setProductForm(emptyProductForm);
       setAdminMessage('Product saved.');
+      await loadAdminOrders();
       const refreshed = await fetch('/api/products').then(r => r.json()).catch(() => null);
       if (refreshed && Array.isArray(refreshed.products)) {
         const valid = refreshed.products.filter(isValidProduct);
@@ -1526,83 +1522,14 @@ export default function App() {
               </div>
 
               {adminTab === 'dashboard' && (
-                <div className="space-y-8">
+                <div>
                   {!dashboard && <p className="text-sm text-zinc-500">Loading dashboard...</p>}
                   {dashboard && (
-                    <>
-                      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                        {[
-                          ['Total Sales', `Tk ${dashboard.totals.total_sales ?? 0}`],
-                          ['Today Sales', `Tk ${dashboard.totals.today_sales ?? 0}`],
-                          ['This Month Sales', `Tk ${dashboard.totals.month_sales ?? 0}`],
-                          ['Collected (Paid)', `Tk ${dashboard.totals.collected ?? 0}`],
-                          ['Pending Amount', `Tk ${dashboard.totals.pending_amount ?? 0}`],
-                          ['Total Orders', String(dashboard.totals.total_orders ?? 0)],
-                          ['Pending Orders', String(dashboard.totals.pending_orders ?? 0)],
-                          ['Delivered Orders', String(dashboard.totals.delivered_orders ?? 0)],
-                          ['Confirmed Orders', String(dashboard.totals.confirmed_orders ?? 0)],
-                          ['Cancelled Orders', String(dashboard.totals.cancelled_orders ?? 0)],
-                          ['Total Products', String(dashboard.productStats.total_products ?? 0)],
-                          ['Low Stock Items', String(dashboard.productStats.low_stock_count ?? 0)],
-                        ].map(([label, value]) => (
-                          <div key={label} className={`p-5 border ${darkMode ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-white'}`}>
-                            <p className="text-xs uppercase tracking-wider text-zinc-500">{label}</p>
-                            <p className="text-2xl font-serif font-bold mt-1">{value}</p>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                        <div>
-                          <h3 className="font-serif font-bold text-lg mb-3">Revenue by Payment Method</h3>
-                          <div className="space-y-2 text-sm">
-                            {dashboard.byPaymentMethod.length === 0 && <p className="text-zinc-500">No orders yet.</p>}
-                            {dashboard.byPaymentMethod.map(row => (
-                              <div key={row.payment_method} className={`p-3 border flex justify-between gap-3 ${darkMode ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-white'}`}>
-                                <span className="font-semibold">{PAYMENT_LABELS[row.payment_method] || row.payment_method} ({row.orders})</span>
-                                <span>Collected Tk {row.collected} / Pending Tk {row.pending_amount}</span>
-                              </div>
-                            ))}
-                          </div>
-                          <h3 className="font-serif font-bold text-lg mt-6 mb-3">Top Selling Products</h3>
-                          <div className="space-y-2 text-sm">
-                            {dashboard.topProducts.length === 0 && <p className="text-zinc-500">No sales yet.</p>}
-                            {dashboard.topProducts.map(row => (
-                              <div key={row.name} className="flex justify-between border-b pb-2 dark:border-zinc-800">
-                                <span>{row.name}</span>
-                                <span className="font-semibold">{row.quantity} sold - Tk {row.revenue}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                        <div>
-                          <h3 className="font-serif font-bold text-lg mb-3">Low Stock</h3>
-                          <div className="space-y-2 text-sm">
-                            {dashboard.lowStock.length === 0 && <p className="text-zinc-500">No low stock items.</p>}
-                            {dashboard.lowStock.map(row => (
-                              <div key={row.id} className="flex justify-between border-b pb-2 dark:border-zinc-800">
-                                <span>{row.name}</span>
-                                <span className="font-bold text-red-500">Stock {row.stock}</span>
-                              </div>
-                            ))}
-                          </div>
-                          <h3 className="font-serif font-bold text-lg mt-6 mb-3">Recent Orders</h3>
-                          <div className="space-y-2 text-sm">
-                            {dashboard.recentOrders.length === 0 && <p className="text-zinc-500">No orders yet.</p>}
-                            {dashboard.recentOrders.map(order => (
-                              <button
-                                key={order.id}
-                                onClick={() => { setAdminTab('orders'); const full = adminOrders.find(o => o.id === order.id); if (full) selectOrder(full); }}
-                                className="w-full text-left flex justify-between gap-3 border-b pb-2 dark:border-zinc-800"
-                              >
-                                <span>{order.id} - {order.customer_name}</span>
-                                <span className="font-semibold">Tk {order.total} - {order.status} - {order.payment_status}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </>
+                    <VisualDashboard
+                      dashboard={dashboard}
+                      darkMode={darkMode}
+                      onOpenOrder={(orderId) => { setAdminTab('orders'); const full = adminOrders.find(o => o.id === orderId); if (full) selectOrder(full); }}
+                    />
                   )}
                 </div>
               )}
@@ -1718,7 +1645,6 @@ export default function App() {
                         ['price', 'Price (Tk)', 'number'],
                         ['discount', 'Discount % (max 90)', 'number'],
                         ['stock', 'Stock', 'number'],
-                        ['image', 'Image URL or /images/... path', 'text'],
                         ['sizes', 'Sizes (comma separated)', 'text'],
                         ['colors', 'Colors (comma separated)', 'text'],
                       ] as const).map(([field, label, type]) => (
@@ -1733,6 +1659,13 @@ export default function App() {
                           />
                         </label>
                       ))}
+                      <ImageUploadField
+                        key={productForm.id || 'new-product'}
+                        value={productForm.image}
+                        darkMode={darkMode}
+                        onBusyChange={setUploadBusy}
+                        onChange={(url) => setProductForm(prev => ({ ...prev, image: url }))}
+                      />
                       <label className="text-sm font-semibold md:col-span-2">
                         Description
                         <textarea
@@ -1747,7 +1680,7 @@ export default function App() {
                         Active in shop
                       </label>
                       <div className="flex gap-3">
-                        <button type="submit" className="bg-emerald-600 text-white font-bold px-6 py-3 text-sm uppercase tracking-wider">Save Product</button>
+                        <button type="submit" disabled={uploadBusy} className="bg-emerald-600 text-white font-bold px-6 py-3 text-sm uppercase tracking-wider disabled:opacity-60">{uploadBusy ? 'Uploading Photo...' : 'Save Product'}</button>
                         {productForm.id && (
                           <button type="button" onClick={() => setProductForm(emptyProductForm)} className="border px-6 py-3 text-sm font-bold uppercase tracking-wider">Cancel Edit</button>
                         )}
@@ -1763,9 +1696,16 @@ export default function App() {
                         .filter(prod => !adminProductSearch.trim() || prod.name.toLowerCase().includes(adminProductSearch.trim().toLowerCase()) || prod.category.toLowerCase().includes(adminProductSearch.trim().toLowerCase()))
                         .map(prod => (
                         <div key={prod.id} className={`p-4 border flex flex-col md:flex-row md:justify-between gap-3 ${darkMode ? 'border-zinc-800 bg-zinc-900' : 'border-zinc-200 bg-white'}`}>
-                          <div className="text-sm">
-                            <p className="font-bold">{prod.name} {prod.active === false && <span className="text-red-500">(Inactive)</span>}</p>
-                            <p className="text-zinc-500">{prod.category} - Tk {prod.price} - {prod.discount}% off - Stock {prod.stock}</p>
+                          <div className="flex items-center gap-3 text-sm min-w-0">
+                            {prod.image ? (
+                              <img src={prod.image} alt="" className="w-14 h-14 rounded-xl object-cover shrink-0 border border-black/10" />
+                            ) : (
+                              <span className="w-14 h-14 rounded-xl bg-amber-100 text-amber-700 inline-flex items-center justify-center shrink-0 font-serif font-extrabold text-lg">{prod.name.slice(0, 1)}</span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-bold truncate">{prod.name} {prod.active === false && <span className="text-red-500">(Inactive)</span>}</p>
+                              <p className="text-zinc-500">{prod.category} - Tk {prod.price.toLocaleString('en-IN')} - {prod.discount}% off - Stock {prod.stock}</p>
+                            </div>
                           </div>
                           <div className="flex flex-wrap gap-3 text-sm font-semibold items-center">
                             <button className="underline" onClick={() => updateAdminProduct(prod, { stock: Math.max(0, prod.stock - 1) })}>Stock -1</button>
